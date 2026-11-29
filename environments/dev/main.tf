@@ -1,0 +1,20 @@
+data "aws_caller_identity" "current" {}
+
+module "network" {
+  source = "../../modules/network"
+
+  project     = var.project
+  environment = var.environment
+  vpc_cidr    = var.vpc_cidr
+  azs_count   = 2
+}
+
+module "identity" {
+  source = "../../modules/identity"
+
+  project                      = var.project
+  environment                  = var.environment
+  data_bucket_name             = var.data_bucket_name
+  data_prefix                  = var.data_prefix
+  audit_trusted_principal_arns = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"]
+}

@@ -1,0 +1,28 @@
+# Terraform
+.terraform/
+.terraform.lock.hcl.bak
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+tfplan
+*.tfplan
+backend.hcl
+.terraformrc
+terraform.rc
+
+# Secretos / SO / IDE
+.env
+*.pem
+*.key
+.DS_Store
+.idea/
+.vscode/
+aws
