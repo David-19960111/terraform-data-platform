@@ -13,13 +13,13 @@ variable "project" {
 variable "state_bucket_name" {
   description = "Nombre del bucket S3 para el estado. Si es null se genera uno único con la cuenta y región."
   type        = string
-  default     = null
+  default     = "tf-state-dev"
 }
 
 variable "lock_table_name" {
   description = "Nombre de la tabla DynamoDB para el locking."
   type        = string
-  default     = "terraform-state-lock"
+  default     = "tf-locks"
 }
 
 variable "tags" {

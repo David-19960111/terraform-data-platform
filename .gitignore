@@ -1,6 +1,7 @@
 # Terraform
 .terraform/
 .terraform.lock.hcl.bak
+.terraform.lock.hcl
 *.tfstate
 *.tfstate.*
 crash.log
@@ -26,3 +27,5 @@ terraform.rc
 .idea/
 .vscode/
 aws
+
+checkpoints

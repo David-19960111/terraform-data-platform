@@ -1,4 +1,4 @@
-#Bootstrap del backedn remoto. Se ejecuta UNA sola vez con estado local
+#Bootstrap del backend remoto. Se ejecuta UNA sola vez con estado local
 #El estado local queda ignorado por .gitignore.
 terraform {
   required_version = ">= 1.5.0"
