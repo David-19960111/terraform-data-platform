@@ -18,3 +18,11 @@ module "identity" {
   data_prefix                  = var.data_prefix
   audit_trusted_principal_arns = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"]
 }
+
+module "kinesis" {
+  source = "../../modules/kinesis"
+
+  project = var.project 
+  environment = var.environment
+  data_lake_bucket_arn = module.identity.data_lake_bucket_arn
+}

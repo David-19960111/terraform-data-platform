@@ -12,3 +12,7 @@ output "audit_role_arn" {
   description = "ARN del rol de solo lectura para auditoria"
   value       = aws_iam_role.audit.arn
 }
+
+output "data_lake_bucket_arn" {
+  value = aws_s3_bucket.data_lake.arn   
+}

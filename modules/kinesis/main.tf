@@ -93,3 +93,61 @@ resource "aws_iam_role_policy" "firehose" {
   role   = aws_iam_role.firehose.id
   policy = data.aws_iam_policy_document.firehose.json
 }
+
+#-----Firehose-----
+
+resource "aws_kinesis_firehose_delivery_stream" "bronze" {
+    name = "${local.name}-firehose"
+    destination = "extended_s3"
+
+    kinesis_source_configuration {
+        kinesis_stream_arn = aws_kinesis_stream.this.arn 
+        role_arn = aws_iam_role.firehose.arn 
+    }
+
+    extended_s3_configuration {
+        role_arn = aws_iam_role.firehose.arn 
+        bucket_arn = var.data_lake_bucket_arn
+        prefix = "ingesta/year=!{timestamp:yyyy}/month=!{timestamp:MM}/day=!{timestamp:dd}/"
+        error_output_prefix = "errores/!{firehose:error-output-type}/year=!{timestamp:yyyy}/month=!{timestamp:MM}/day=!{timestamp:dd}/"
+        buffering_size = 5
+        buffering_interval = 60
+
+        cloudwatch_logging_options {
+            enabled = true
+            log_group_name = aws_cloudwatch_log_group.firehose.name 
+            log_stream_name = aws_cloudwatch_log_stream.firehose.name 
+        }
+    }
+    tags = local.tags 
+}
+
+#-----Alarmas-----
+
+resource "aws_cloudwatch_metric_alarm" "write_throttle" {
+    alarm_name = "${local.name}-write-throughput-exceeded"
+    namespace = "AWS/Kinesis"
+    metric_name = "WriteProvisionedThroughputExceeded"
+    dimensions = { StreamName = aws_kinesis_stream.this.name }
+    statistic = "Sum"
+    period = 60
+    evaluation_periods = 1
+    threshold = 0
+    comparison_operator = "GreaterThanThreshold"
+    treat_missing_data = "notBreaching"
+    tags = local.tags 
+}
+
+resource "aws_cloudwatch_metric_alarm" "read_throttle" {
+    alarm_name = "${local.name}-read-throughput-exceeded"
+    namespace = "AWS/Kinesis"
+    metric_name         = "ReadProvisionedThroughputExceeded"
+    dimensions          = { StreamName = aws_kinesis_stream.this.name }
+    statistic           = "Sum"
+    period              = 60
+    evaluation_periods  = 1
+    threshold           = 0
+    comparison_operator = "GreaterThanThreshold"
+    treat_missing_data  = "notBreaching"
+    tags                = local.tags
+}
