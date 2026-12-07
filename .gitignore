@@ -28,4 +28,8 @@ terraform.rc
 .vscode/
 aws
 
+#EntornoVirtual
+venv
+.venv
+
 checkpoints
