@@ -176,3 +176,28 @@ Adjuntar una política adicional al rol de procesamiento con permisos como `kine
 - Sin permisos `*` en políticas propias; acceso acotado por prefijo.
 - Módulos reutilizables y entornos separados.
 - `.terraform/`, state local, `terraform.tfvars`, `.env` y `localstack_providers_override.tf` excluidos del repositorio. `.terraform.lock.hcl` sí se versiona.
+
+
+
+## Validación de la ingesta (LocalStack)
+
+### Evento de prueba
+```bash
+aws --endpoint-url=http://localhost:4566 --region us-east-1 kinesis put-record --stream-name dataplatform-dev-stream --partition-key prueba --data $'{"test":"hola"}\n' --cli-binary-format raw-in-base64-out
+```
+
+### Registros por shard (producer en Python, 100 registros, 0 fallidos)
+| ShardId | Registros |
+|---|---|
+| shardId-000000000000 | 50 |
+| shardId-000000000001 | 50 |
+
+### Archivos generados por Firehose
+```bash
+aws --endpoint-url=http://localhost:4566 --region us-east-1 s3 ls s3://dataplatform-dev-data-lake/ingesta/ --recursive
+```
+```text
+2026-12-07 22:36:24       4045 ingesta/year=!{timestamp:yyyy}/month=!{timestamp:MM}/day=!{timestamp:dd}/2026/12/07/22/dataplatform-dev-firehose-2026-12-07-22-36-24-d41c8f0d-d539-498f-9118-77df85268654
+```
+
+Nota: en LocalStack las expresiones `!{timestamp:...}` del prefijo aparecen sin evaluar. No se probó en AWS real.

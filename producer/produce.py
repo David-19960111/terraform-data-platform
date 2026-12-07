@@ -8,10 +8,10 @@ kinesis = get_client("kinesis")
 
 records = []
 for i in range(100):
-    user_id = str(uuid.uuid4())          
+    user_id = str(uuid.uuid4())
     records.append({
-        "Data": json.dumps({"user_id": user_id, "event": "click", "seq": i}).encode(),
-        "PartitionKey": user_id,
+        "Data": (json.dumps({"user_id": user_id, "event": "click", "seq": i}) + "\n").encode(),
+        "PartitionKey": "clave-fija" if MODE == "fija" else user_id,
     })
 
 resp = kinesis.put_records(StreamName=STREAM, Records=records)

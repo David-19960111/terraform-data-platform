@@ -82,7 +82,7 @@ data "aws_iam_policy_document" "firehose" {
         sid = "WriteLogs"
         actions = [
             "logs:PutLogEvents",
-            "logs:CreateLogsStream"
+            "logs:CreateLogStream"
         ]
         resources = ["${aws_cloudwatch_log_group.firehose.arn}:*"]
     }
