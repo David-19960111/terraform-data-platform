@@ -88,7 +88,7 @@ resource "aws_iam_role" "audit" {
   tags               = local.common_tags
 }
 
-data "aws_policy_document" "audit_scoped" {
+data "aws_iam_policy_document" "audit_scoped" {
   #1-Lectura acotada a s3 (Data Lake y Estado de Terraform)
   statement {
     sid = "S3AuditRead"
@@ -101,8 +101,7 @@ data "aws_policy_document" "audit_scoped" {
       "s3:ListBucket"
     ]
     resources = [
-      aws_s3_bucket.data_lake.arn,
-      aws_s3_bucket.terraform_state.arn
+      local.bucket_arn
     ]
   } 
   # 2-Lectura de meatadatos de Red/VPC y Dynamo Lock 
@@ -118,12 +117,22 @@ data "aws_policy_document" "audit_scoped" {
     # Algunas de acciones de describe en EC2 requieren "*" a nivel de recurso porl imitacion de AWS
     resources = ["*"]
   }
+  #3. Lectura de logs y metricas
+  statement {
+    sid = "ObservabilityAuditRead"
+    actions = [
+      "logs:DescribeLogGroups",
+      "logs:DescribeLogStreams",
+      "cloudwatch:DescribeAlarms",
+    ]
+    resources = ["*"]
+  }
 }
 
 resource "aws_iam_policy" "audit_scoped" {
   name        = "${local.name_prefix}-data-audit-scoped"
   description = "Politica de auditoria de solo lectura acotada al stack de datos "
-  policy      = data.aws_policy_document.audit_scoped.json
+  policy      = data.aws_iam_policy_document.audit_scoped.json
   tags        = local.common_tags
 }
 

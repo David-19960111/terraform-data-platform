@@ -189,8 +189,8 @@ aws --endpoint-url=http://localhost:4566 --region us-east-1 kinesis put-record -
 ### Registros por shard (producer en Python, 100 registros, 0 fallidos)
 | ShardId | Registros |
 |---|---|
-| shardId-000000000000 | 50 |
-| shardId-000000000001 | 50 |
+| shardId-000000000000 | 60 |
+| shardId-000000000001 | 40 |
 
 ### Archivos generados por Firehose
 ```bash
