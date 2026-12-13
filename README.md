@@ -177,7 +177,7 @@ Adjuntar una política adicional al rol de procesamiento con permisos como `kine
 - Módulos reutilizables y entornos separados.
 - `.terraform/`, state local, `terraform.tfvars`, `.env` y `localstack_providers_override.tf` excluidos del repositorio. `.terraform.lock.hcl` sí se versiona.
 
-
+# Pre Entrega 2
 
 ## Validación de la ingesta (LocalStack)
 
