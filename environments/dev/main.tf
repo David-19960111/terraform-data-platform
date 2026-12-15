@@ -24,9 +24,11 @@ module "identity" {
 }
 
 module "kinesis" {
-  source = "../../modules/kinesis"
+  source = "./modules/kinesis" 
 
   project              = var.project
   environment          = var.environment
-  data_lake_bucket_arn = module.identity.data_lake_bucket_arn
+  shard_count          = 1
+  data_lake_bucket_arn = var.data_lake_bucket_arn
+  producer_role_name   = module.identity.producer_role_name
 }

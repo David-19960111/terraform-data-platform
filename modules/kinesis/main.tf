@@ -1,6 +1,9 @@
 locals {
     name = "${var.project}-${var.environment}"
     tags = merge(var.tags, {Environment = var.environment, Project = var.project})
+
+    data_prefix = "ingesta/"
+    error_prefix = "errores/"
 }
 
 resource "aws_kms_key" "stream"{
@@ -33,7 +36,40 @@ resource "aws_cloudwatch_log_stream" "firehose" {
     log_group_name = aws_cloudwatch_log_group.firehose.name 
 }
 
-#-------IAM-------
+#-----IAM: Productor-----
+
+data "aws_iam_policy_document" "producer" {
+    statement {
+        sid = "WriteKinesis"
+        actions =[
+            "kinesis:PutRecord",
+            "kinesis:PutRecords",
+            "kinesis:DescribeStreamSummary",
+            "kinesis:ListShards"
+        ]
+        resources = [aws_kinesis_stream.this.arn] 
+    }
+    statement {
+        sid = "EncryptStream"
+        actions = ["kms:GenerateDataKey"]
+        resources = [aws_kms_key.stream.arn]
+    }
+}
+
+resource "aws_iam_policy" "producer" {
+    name = "${local.name}-producer-policy"
+    policy = data.aws_iam_policy_document.producer.json
+    tags = local.tags
+}
+
+resource "aws_iam_role_policy_attachment" "producer" {
+    count = var.producer_role_name == null ? 0 : 1
+    role = var.producer_role_name
+    policy_arn = aws_iam_policy.producer.arn
+}
+
+
+#-------IAM:Firehose-------
 data "aws_iam_policy_document" "assume" {
     statement {
         actions = ["sts:AssumeRole"]
@@ -67,24 +103,30 @@ data "aws_iam_policy_document" "firehose" {
         resources = [aws_kms_key.stream.arn]
     } 
     statement {
-        sid = "WriteS3"
+        sid = "BucketAccess"
+        actions = [
+            "s3:GetBucketLocation", 
+            "s3:ListBucket", 
+            "s3:ListBucketMultipartUploads"
+        ]
+        resources = [var.data_lake_bucket_arn]
+    }
+    statement {
+        sid = "WriteS3Objects"
         actions = [
             "s3:AbortMultipartUpload", 
-            "s3:GetBucketLocation", 
             "s3:GetObject",
-            "s3:ListBucket", 
-            "s3:ListBucketMultipartUploads", 
             "s3:PutObject"
         ]
-        resources = [var.data_lake_bucket_arn, "${var.data_lake_bucket_arn}/*"]
+        resources = [
+            "${var.data_lake_bucket_arn}/${local.data_prefix}*",
+            "${var.data_lake_bucket_arn}/${local.error_prefix}*"
+        ]
     }
     statement {
         sid = "WriteLogs"
-        actions = [
-            "logs:PutLogEvents",
-            "logs:CreateLogStream"
-        ]
-        resources = ["${aws_cloudwatch_log_group.firehose.arn}:*"]
+        actions = ["logs:PutLogEvents"]
+        resources = [aws_cloudwatch_log_stream.firehose.arn]
     }
 }
 
@@ -120,6 +162,7 @@ resource "aws_kinesis_firehose_delivery_stream" "bronze" {
         }
     }
     tags = local.tags 
+    depends_on = [aws_iam_role_policy.firehose]
 }
 
 #-----Alarmas-----
