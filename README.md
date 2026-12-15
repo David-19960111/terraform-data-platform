@@ -1,21 +1,38 @@
 # Infraestructura base de datos – Terraform + LocalStack (Pre-entrega 1)
 
-Andamiaje de la plataforma de datos: backend remoto con locking, red privada optimizada para S3 e identidades IAM mínimas. Todo se despliega **en tu computadora con LocalStack**, sin cuenta de AWS. El código Terraform es el mismo que se usaría en AWS real: solo cambia hacia dónde apunta (`tflocal` lo redirige a `http://localhost:4566`).
+Andamiaje e ingesta de la plataforma de datos: backend remoto con locking, red privada optimizada para S3, identidades IAM de mínimo privilegio y streaming en tiempo real con **AWS Kinesis Data Streams** y **Kinesis Data Firehose**. 
+
+Todo se despliega localmente en **LocalStack**, emulando el comportamiento exacto de AWS (`tflocal` redirige las llamadas a `http://localhost:4566`).
 
 ## Estructura
 
 ```
 .
-├── bootstrap/            # Bucket S3 + tabla DynamoDB del backend (se ejecuta una vez por sesión de LocalStack)
-├── modules/
-│   ├── network/          # VPC, subredes privadas, route tables, S3 Gateway Endpoint
-│   └── identity/         # Rol de procesamiento (Lambda/Flink) y rol de auditoría
+├── bootstrap/            # Bucket S3 + tabla DynamoDB para state remoto y locking
 ├── environments/
-│   └── dev/              # Llama a los módulos y configura el backend
-├── docker-compose.yml    # LocalStack, PostgreSQL y clúster Flink (JobManager + TaskManager)
+│   └── dev/              # Configuración y orquestación del entorno dev
+│       ├── backend.tf
+│       ├── main.tf
+│       ├── outputs.tf
+│       ├── terraform.tfvars.example
+│       └── variables.tf
+├── modules/
+│   ├── identity/         # Roles IAM (procesamiento y auditoría) bajo mínimo privilegio
+│   ├── kinesis/          # Kinesis Data Streams y Kinesis Data Firehose
+│   │   ├── main.tf
+│   │   ├── outputs.tf
+│   │   └── variables.tf
+│   └── network/          # VPC, subredes privadas, route tables y S3 Gateway Endpoint
+├── producer/             # Script productor de eventos sintéticos en Python
+│   ├── produce.py
+│   └── common.py
+|   └──requirements.txt
 ├── .env.example          # Plantilla para el token de LocalStack
-├── PLAN_OUTPUT.md        # Salidas de plan, apply y describe-vpc-endpoints
-└── .gitignore
+|-- .gitignore
+├── docker-compose.yml    # Servicios: LocalStack, PostgreSQL y Flink (JobManager + TaskManager)
+├── PLAN_OUTPUT.md        # Evidencia de comandos Terraform y AWS CLI
+└── README.md
+
 ```
 
 ## Recursos que se crean
@@ -76,7 +93,7 @@ Los nombres deben coincidir con los de `environments/dev/backend.tf` (`tf-state-
 ```bash
 cd bootstrap
 tflocal init
-tflocal apply
+tflocal apply -auto-approve
 ```
 
 <details>
@@ -110,7 +127,7 @@ tflocal init
 tflocal validate
 tflint                                          # opcional
 tflocal plan
-tflocal apply
+tflocal apply -auto-approve
 ```
 
 > **Avisos esperados (inofensivos):**
